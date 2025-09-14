@@ -1,0 +1,1 @@
+This project contains a simple web-scraping script for books.toscrape.com. It crawls the site, collects book metadata (title, price, rating, stock) and saves results to CSV/JSON. Built with Python and BeautifulSoup — easy to run and extend.
