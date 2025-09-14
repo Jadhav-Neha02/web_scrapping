@@ -1,0 +1,110 @@
+CODE: FROM books.toscrape we have exported title,link,price,quntity of available stock, of one book for 1000 books on website.
+
+
+from bs4 import BeautifulSoup
+import requests
+responce=requests.get('https://books.toscrape.com/')
+data=BeautifulSoup(responce.text,'html.parser')
+data
+
+
+
+base_url='https://books.toscrape.com/'
+b1_url=base_url + b1.h3.a['href']
+print(b1_url)
+
+x=requests.get(b1_url)
+data1=BeautifulSoup(x.text,'html.parser')
+print(data1)
+
+title=data1.h1.string
+print(title)
+
+price=data1.find(class_='price_color').string
+print(price)
+
+qty=data1.find(class_='instock availability')
+qty=qty.contents[-1].strip()
+print(qty)
+
+import re
+price=float(re.search('[\d].+',price).group())
+print(price)
+
+qty=int(re.search('\d+',qty).group())
+print(qty)
+
+book_details=[]
+book_details.append([title,b1_url,price,qty])
+print(book_details)
+
+
+import pandas as pd
+df=pd.DataFrame(book_details,columns=['Title','Link','Price','Qty in stock'])
+df
+
+df.to_csv('books.csv')
+
+
+
+
+#CODE TO SCRAPE ALL DATA
+
+from bs4 import BeautifulSoup
+import requests
+import pandas as pd
+import re
+
+base_url = 'https://books.toscrape.com/'
+
+def get_book_details(book_url):
+    x = requests.get(book_url)
+    data1 = BeautifulSoup(x.text, 'html.parser')
+    
+    title = data1.h1.string
+    
+    price = data1.find(class_='price_color').string
+    price = float(re.search(r'[\d.]+', price).group())
+    
+    qty = data1.find(class_='instock availability').get_text(strip=True)
+    qty = int(re.search(r'\d+', qty).group())
+    
+    return title, price, qty
+
+book_details = []
+
+next_page = "index.html"
+
+while next_page:
+    page_url = base_url + next_page
+    print("Scraping:", page_url)
+    
+    response = requests.get(page_url)
+    soup = BeautifulSoup(response.text, 'html.parser')
+    
+    books = soup.find_all('article', class_='product_pod')
+    
+    for b in books:
+        book_url = b.h3.a['href']
+        
+        # Normalize book URL
+        if "catalogue/" not in book_url:
+            book_url = "catalogue/" + book_url
+        book_url = base_url + book_url
+        
+        # Get details
+        title, price, qty = get_book_details(book_url)
+        book_details.append([title, book_url, price, qty])
+    
+    # Find next page
+    next_btn = soup.find('li', class_='next')
+    if next_btn:
+        next_page = "catalogue/" + next_btn.a['href']
+    else:
+        next_page = None
+
+
+df = pd.DataFrame(book_details, columns=['Title','Link','Price','Qty in stock'])
+print(df.head())
+df.to_csv('all_books.csv', index=False)
+print("✅ Data saved to all_books.csv")
